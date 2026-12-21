@@ -1,0 +1,11 @@
+# LoRA fine-tuning dependencies (install on the machine with the GPU).
+#   python -m pip install -r backend/requirements-train.txt
+# torch: pick the CUDA wheel for your driver from https://pytorch.org/get-started/locally/
+torch>=2.3
+transformers>=4.44
+peft>=0.12
+accelerate>=0.33
+# QLoRA 4-bit loading (CUDA only)
+bitsandbytes>=0.43
+# optional: sentencepiece for non-Qwen bases
+sentencepiece>=0.2

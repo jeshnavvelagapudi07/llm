@@ -1,0 +1,13 @@
+use_default_settings: true
+
+server:
+  # replaced with a random value by deploy/oracle/setup.sh
+  secret_key: "change-me"
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json

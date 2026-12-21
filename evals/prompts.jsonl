@@ -1,0 +1,12 @@
+{"id": "en-capital", "prompt": "What is the capital of France? Answer with just the city name.", "language": "en", "checks": {"language": "en", "contains_any": ["paris"]}}
+{"id": "ja-capital", "prompt": "日本の首都はどこですか？都市名だけ答えてください。", "language": "ja", "checks": {"language": "ja", "contains_any": ["東京", "とうきょう", "tokyo"]}}
+{"id": "en-math", "prompt": "What is 17 * 23? Reply with the number only.", "language": "en", "checks": {"contains_any": ["391"]}}
+{"id": "ja-math", "prompt": "12 + 30 はいくつですか？数字だけ答えてください。", "language": "ja", "checks": {"contains_any": ["42"]}}
+{"id": "en-to-ja", "prompt": "Translate 'Thank you very much' into Japanese and answer with only the translation.", "language": "en", "checks": {"contains_any": ["ありがとう"]}}
+{"id": "ja-to-en", "prompt": "「おはようございます」を英語に訳してください。訳だけ答えてください。", "language": "ja", "checks": {"contains_any": ["good morning"]}}
+{"id": "en-kernel", "prompt": "Explain what an operating system kernel does in one sentence.", "language": "en", "persona": "tutor", "checks": {"language": "en", "contains_any": ["hardware", "memory", "process", "resource", "cpu"], "max_chars": 900}}
+{"id": "ja-syscall", "prompt": "システムコールとは何ですか？1文で説明してください。", "language": "ja", "persona": "tutor", "checks": {"language": "ja", "contains_any": ["カーネル", "プログラム", "os", "オペレーティング"], "max_chars": 900}}
+{"id": "en-recursion", "prompt": "Explain recursion to a first-year engineering student in two sentences.", "language": "en", "checks": {"language": "en", "contains_any": ["itself", "base case", "function", "calls"]}}
+{"id": "ja-keigo", "prompt": "上司へのビジネスメールの書き出しを一文だけ、日本語で書いてください。", "language": "ja", "checks": {"language": "ja", "contains_any": ["お世話になって", "拝啓", "いつもお世話", "よろしくお願い", "申します", "ございます"]}}
+{"id": "ja-japan-job", "prompt": "日本でソフトウェアエンジニアとして就職するとき、履歴書に何を書くべきですか？簡潔に日本語で答えてください。", "language": "ja", "persona": "japan", "checks": {"language": "ja", "contains_any": ["職務経歴", "スキル", "学歴", "志望動機", "プロジェクト", "資格"]}}
+{"id": "en-gold", "prompt": "Without searching the web, what is the chemical symbol for gold?", "language": "en", "checks": {"contains_any": ["au"]}}

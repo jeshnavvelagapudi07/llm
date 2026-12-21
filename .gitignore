@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+backend/.venv/
+__pycache__/
+*.pyc
+
+# next.js / build output
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# local runtime data and secrets
+.env
+.env.local
+backend/data/
+cache/
+*.log
+
+# python / tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# agent workspace state
+.mlai/

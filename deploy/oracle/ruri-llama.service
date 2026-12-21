@@ -1,0 +1,18 @@
+[Unit]
+Description=Ruri local LLM (llama.cpp server, Qwen2.5-3B-Instruct)
+After=network.target
+
+[Service]
+Type=simple
+User=__RUN_USER__
+ExecStart=__INSTALL_DIR__/bin/llama-server \
+  -m __INSTALL_DIR__/models/Qwen2.5-3B-Instruct-Q4_K_M.gguf \
+  --host 127.0.0.1 --port 8080 \
+  -c 8192 -t 4 --jinja \
+  --alias qwen2.5-3b-instruct
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
