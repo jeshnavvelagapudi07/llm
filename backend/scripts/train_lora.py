@@ -23,6 +23,7 @@ import json
 import math
 import random
 import sys
+import time
 from pathlib import Path
 
 
@@ -93,7 +94,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--no-4bit", dest="load_in_4bit", action="store_false", help="full precision LoRA instead of QLoRA")
     parser.add_argument("--merge", action="store_true", help="after training, merge the adapter into a fp16 model in <output>/merged")
     parser.add_argument("--dry-run", action="store_true", help="validate the dataset and exit before importing torch")
-    return parser.parse_args()
+    parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto", help="training device (auto = cuda if present else cpu)")
+    parser.add_argument("--config", default="", help="JSON file of argument defaults (keeps runs reproducible)")
+    parser.add_argument("--metrics", default="", help="metrics JSON path (default: <output>/train_metrics.json)")
+    args = parser.parse_args()
+    if args.config:
+        overrides = json.loads(Path(args.config).read_text(encoding="utf-8"))
+        for key, value in overrides.items():
+            if hasattr(args, key) and key not in ("config", "resume", "dry_run", "merge"):
+                setattr(args, key, value)
+    return args
 
 
 def build_example(tokenizer, messages: list[dict], max_length: int):
@@ -165,14 +175,20 @@ def main() -> int:
         )
         return 2
 
-    if not torch.cuda.is_available():
-        print("No CUDA GPU found. LoRA training is meant to run on a GPU (your RTX 4050 or a cloud GPU).", file=sys.stderr)
+    device = torch.device("cuda" if args.device == "auto" and torch.cuda.is_available() else args.device)
+    if args.device == "auto" and not torch.cuda.is_available():
+        device = torch.device("cpu")
+    if device.type == "cuda" and not torch.cuda.is_available():
+        print("No CUDA GPU found. Use --device cpu for a smoke test, or run on your RTX 4050 or a cloud GPU.", file=sys.stderr)
         return 2
+    if device.type == "cpu" and args.load_in_4bit:
+        args.load_in_4bit = False
+    if device.type == "cpu":
+        print("training on CPU: smoke test only (use a GPU for the full run)", flush=True)
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
-    device = torch.device("cuda")
-    bf16 = torch.cuda.is_bf16_supported()
+    bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported()
 
     tokenizer = AutoTokenizer.from_pretrained(args.base_model, use_fast=True)
     if tokenizer.pad_token is None:
@@ -198,7 +214,7 @@ def main() -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     has_adapter = (output_dir / "adapter_config.json").exists()
 
-    if args.load_in_4bit:
+    if args.load_in_4bit and device.type == "cuda":
         bnb = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
@@ -209,10 +225,14 @@ def main() -> int:
             args.base_model, quantization_config=bnb, device_map={"": 0}
         )
         base = prepare_model_for_kbit_training(base, use_gradient_checkpointing=True)
-    else:
+    elif device.type == "cuda":
         base = AutoModelForCausalLM.from_pretrained(
             args.base_model, torch_dtype=torch.bfloat16 if bf16 else torch.float16, device_map={"": 0}
         )
+        base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    else:
+        base = AutoModelForCausalLM.from_pretrained(args.base_model, torch_dtype=torch.float32)
+        base = base.to(device)
         base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     base.config.use_cache = False
 
@@ -241,9 +261,18 @@ def main() -> int:
     )
     warmup = max(1, int(total_steps * 0.03))
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=warmup, num_training_steps=total_steps)
-    use_fp16 = not bf16
+    use_cuda_amp = device.type == "cuda"
+    use_fp16 = use_cuda_amp and not bf16
     scaler = torch.amp.GradScaler("cuda", enabled=use_fp16)
     amp_dtype = torch.bfloat16 if bf16 else torch.float16
+    if use_cuda_amp:
+        def amp_context():
+            return torch.autocast(device_type="cuda", dtype=amp_dtype)
+    else:
+        from contextlib import nullcontext
+
+        def amp_context():
+            return nullcontext()
 
     model.train()
     rng = random.Random(args.seed)
@@ -251,6 +280,9 @@ def main() -> int:
     micro = 0
     seen = 0
     running_loss = 0.0
+    steps_since_log = 0
+    loss_history: list[dict] = []
+    started = time.time()
     optimizer.zero_grad(set_to_none=True)
 
     while step < total_steps:
@@ -261,7 +293,7 @@ def main() -> int:
             batch_rows = examples[start : start + args.batch_size]
             batch = collate(batch_rows, tokenizer.pad_token_id)
             batch = {key: value.to(device) for key, value in batch.items()}
-            with torch.autocast(device_type="cuda", dtype=amp_dtype):
+            with amp_context():
                 loss = model(**batch).loss / args.grad_accum
             scaler.scale(loss).backward()
             running_loss += float(loss.detach().item()) * args.grad_accum
@@ -275,14 +307,17 @@ def main() -> int:
                 scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
                 step += 1
+                steps_since_log += 1
                 if step % args.log_every == 0 or step == total_steps:
-                    avg = running_loss / max(1, args.log_every * args.grad_accum)
+                    avg = running_loss / max(1, steps_since_log * args.grad_accum)
                     lr_now = scheduler.get_last_lr()[0]
                     print(
                         f"step {step}/{total_steps}  loss {avg:.4f}  lr {lr_now:.2e}  examples {seen}",
                         flush=True,
                     )
+                    loss_history.append({"step": step, "loss": round(avg, 4), "lr": lr_now, "examples": seen})
                     running_loss = 0.0
+                    steps_since_log = 0
                 if args.save_every_steps and step % args.save_every_steps == 0 and step < total_steps:
                     model.save_pretrained(str(output_dir))
                     tokenizer.save_pretrained(str(output_dir))
@@ -291,6 +326,36 @@ def main() -> int:
     model.save_pretrained(str(output_dir))
     tokenizer.save_pretrained(str(output_dir))
     print(f"saved adapter -> {output_dir}", flush=True)
+
+    metrics_path = Path(args.metrics) if args.metrics else output_dir / "train_metrics.json"
+    metrics = {
+        "base_model": args.base_model,
+        "data": str(data_path),
+        "device": device.type,
+        "kind": "smoke" if device.type == "cpu" else "gpu",
+        "seed": args.seed,
+        "hyperparameters": {
+            "epochs": args.epochs,
+            "lr": args.lr,
+            "batch_size": args.batch_size,
+            "grad_accum": args.grad_accum,
+            "max_length": args.max_length,
+            "lora_r": args.lora_r,
+            "lora_alpha": args.lora_alpha,
+            "lora_dropout": args.lora_dropout,
+            "target_modules": args.target_modules,
+            "load_in_4bit": args.load_in_4bit,
+            "max_steps": args.max_steps,
+        },
+        "examples_tokenized": len(examples),
+        "examples_skipped": skipped,
+        "steps": step,
+        "seconds": round(time.time() - started, 1),
+        "loss_history": loss_history,
+    }
+    metrics_path.parent.mkdir(parents=True, exist_ok=True)
+    metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    print(f"saved metrics -> {metrics_path}", flush=True)
 
     if args.merge:
         print("merging adapter into a fp16 model (needs ~8 GB RAM/VRAM)...", flush=True)

@@ -1,0 +1,38 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "data": "/tmp/smoke.jsonl",
+  "device": "cpu",
+  "kind": "smoke",
+  "seed": 42,
+  "hyperparameters": {
+    "epochs": 1.0,
+    "lr": 0.0001,
+    "batch_size": 1,
+    "grad_accum": 2,
+    "max_length": 64,
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.05,
+    "target_modules": "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj",
+    "load_in_4bit": false,
+    "max_steps": 2
+  },
+  "examples_tokenized": 7,
+  "examples_skipped": 0,
+  "steps": 2,
+  "seconds": 4.6,
+  "loss_history": [
+    {
+      "step": 1,
+      "loss": 2.5594,
+      "lr": 0.0001,
+      "examples": 2
+    },
+    {
+      "step": 2,
+      "loss": 7.5165,
+      "lr": 0.0,
+      "examples": 4
+    }
+  ]
+}

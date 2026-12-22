@@ -146,6 +146,9 @@ python -m pip install -r backend/requirements-train.txt
 
 # 3. train (default = 4-bit QLoRA, fits an RTX 4050 6 GB; batch 1, grad accum 8)
 python backend/scripts/train_lora.py --epochs 1 --output backend/data/train/lora-out
+# on a machine without a GPU, a tiny CPU smoke test proves the pipeline and writes train_metrics.json
+python backend/scripts/train_lora.py --device cpu --base-model Qwen/Qwen2.5-0.5B-Instruct \
+  --max-steps 2 --grad-accum 1 --max-length 64 --output /tmp/lora-smoke
 
 # 4. optional: merge adapter into fp16 weights (needs ~8 GB RAM/VRAM)
 python backend/scripts/train_lora.py --merge --resume --output backend/data/train/lora-out

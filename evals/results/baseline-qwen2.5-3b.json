@@ -1,0 +1,104 @@
+[
+  {
+    "id": "en-capital",
+    "passed": true,
+    "failures": [],
+    "answer": "Paris",
+    "tools": [],
+    "seconds": 4.68
+  },
+  {
+    "id": "ja-capital",
+    "passed": true,
+    "failures": [],
+    "answer": "東京です。",
+    "tools": [],
+    "seconds": 4.87
+  },
+  {
+    "id": "en-math",
+    "passed": false,
+    "failures": [
+      "none of: 391"
+    ],
+    "answer": "401",
+    "tools": [],
+    "seconds": 0.59
+  },
+  {
+    "id": "ja-math",
+    "passed": false,
+    "failures": [
+      "none of: 42"
+    ],
+    "answer": "32",
+    "tools": [],
+    "seconds": 0.64
+  },
+  {
+    "id": "en-to-ja",
+    "passed": true,
+    "failures": [],
+    "answer": "とてもありがとうございます",
+    "tools": [],
+    "seconds": 0.66
+  },
+  {
+    "id": "ja-to-en",
+    "passed": true,
+    "failures": [],
+    "answer": "Good morning.",
+    "tools": [],
+    "seconds": 0.77
+  },
+  {
+    "id": "en-kernel",
+    "passed": true,
+    "failures": [],
+    "answer": "An operating system kernel manages system resources and provides essential services such as memory management, scheduling processes, and communication between hardware and software.",
+    "tools": [],
+    "seconds": 6.15
+  },
+  {
+    "id": "ja-syscall",
+    "passed": true,
+    "failures": [],
+    "answer": "システムコールは、プログラムと実行中のシステム間の通信を行うための関数です。",
+    "tools": [],
+    "seconds": 5.82
+  },
+  {
+    "id": "en-recursion",
+    "passed": true,
+    "failures": [],
+    "answer": "Recursion is a method where a function calls itself repeatedly until it reaches the base case, which is a problem simple enough to solve without further recursion.",
+    "tools": [],
+    "seconds": 5.7
+  },
+  {
+    "id": "ja-keigo",
+    "passed": false,
+    "failures": [
+      "none of: お世話になって, 拝啓, いつもお世話, よろしくお願い, 申します, ございます"
+    ],
+    "answer": "もちろん、以下のように書き出しを付けられます。お手数ですが、メールの詳細や内容を教えていただけますか？\n上司名：[上司の名前]\n件名：[メールの件名]\n---\n\n[上司の名前]宛\n\nこんにちは、[件名]についてご相談させていただきます。",
+    "tools": [],
+    "seconds": 7.44
+  },
+  {
+    "id": "ja-japan-job",
+    "passed": true,
+    "failures": [],
+    "answer": "履歴書に書くべき内容は以下の通りです：\n\n1. **職務経歴**：過去の就職歴や職務経験を明確に書きましょう。特に、ソフトウェア開発やプログラミングの経験があれば、その詳細を述べてください。\n\n2. **スキル**：Java、Python、JavaScriptなどのプログラミング言語のスキルを示します。また、Git、Docker、AWSなどのツールや技術についても書きましょう。\n\n3. **プロジェクト経験**：具体的なプロジェクトでの経験を明かしましょう。例えば、Webアプリケーションの開発やデータベースの設計などです。\n\n4. **言語能力**：日本語、英語、または必要に応じて他の言語の能力を示します。\n\n5. **自己PR**：自己PRは自己の強みや、将来の目標を明かすもので、自己のスキルや経験、学びの意欲を伝えることができます。\n\n6. **言語の強み**：日本語のスキルを強調し、日本での就職を視野に入れていることを伝えることも重要です。\n\nこれらの項目を履歴書に記入し、簡潔で力強い内容を心がけましょう。",
+    "tools": [],
+    "seconds": 17.87
+  },
+  {
+    "id": "en-gold",
+    "passed": true,
+    "failures": [],
+    "answer": "The chemical symbol for gold is Au.",
+    "tools": [],
+    "seconds": 4.91
+  }
+]
